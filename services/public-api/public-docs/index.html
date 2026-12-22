@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PigeonMail Public API — Developer Documentation</title>
+  <link rel="icon" type="image/svg+xml" href="/docs/logo.svg" />
+  <style>
+    :root { --pigeon:#3b5bdb; --ink:#1f2933; --muted:#697586; --line:#e4e7eb; --bg:#f7f8fa; --code:#0d1424; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; color:var(--ink); background:var(--bg); line-height:1.5; }
+    header { background:#fff; border-bottom:1px solid var(--line); }
+    .wrap { max-width:900px; margin:0 auto; padding:0 24px; }
+    header .wrap { display:flex; align-items:center; gap:12px; padding:18px 24px; }
+    header img { width:34px; height:34px; }
+    header h1 { font-size:19px; margin:0; }
+    header .v { color:var(--muted); font-size:13px; }
+    main { padding:28px 0 60px; }
+    h2 { font-size:16px; margin:30px 0 8px; padding-bottom:6px; border-bottom:1px solid var(--line); }
+    p.lead { color:var(--muted); }
+    .ep { background:#fff; border:1px solid var(--line); border-radius:9px; padding:14px 16px; margin:10px 0; }
+    .ep .sig { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:13.5px; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+    .m { font-weight:700; font-size:11px; letter-spacing:.04em; padding:2px 8px; border-radius:5px; color:#fff; }
+    .GET{background:#2b8a3e;} .POST{background:#1864ab;} .PUT{background:#e67700;} .PATCH{background:#9c36b5;} .DELETE{background:#c92a2a;}
+    .path { color:var(--ink); }
+    .ep .desc { color:var(--muted); font-size:13px; margin:8px 0 0; }
+    code { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; background:#eef1f6; padding:1px 5px; border-radius:4px; font-size:12.5px; }
+    pre { background:var(--code); color:#cdd9e5; padding:12px 14px; border-radius:8px; overflow:auto; font-size:12.5px; }
+    a { color:var(--pigeon); }
+    .links a { display:inline-block; margin-right:16px; font-size:13px; }
+    footer { color:var(--muted); font-size:12px; border-top:1px solid var(--line); padding:18px 0; margin-top:30px; }
+    .auth { font-size:11px; color:var(--muted); border:1px solid var(--line); border-radius:5px; padding:1px 6px; }
+  </style>
+</head>
+<body>
+  <header><div class="wrap">
+    <img src="/docs/logo.svg" alt="" />
+    <div><h1>PigeonMail Public API</h1><span class="v">Developer Documentation · v1.4.2</span></div>
+  </div></header>
+  <main class="wrap">
+    <p class="lead">Reference for the PigeonMail customer-facing API. Base URL <code>http://localhost:4001</code>.
+    Machine-readable specification:</p>
+    <p class="links">
+      <a href="/openapi.json">openapi.json</a>
+      <a href="/openapi.yaml">openapi.yaml</a>
+      <a href="/docs/openapi.json">/docs/openapi.json</a>
+    </p>
+
+    <h2>Authentication</h2>
+    <p>Most endpoints are public. Account endpoints return a JWT from <code>/api/account/login</code> or
+    <code>/api/account/register</code>; send it as <code>Authorization: Bearer &lt;token&gt;</code>.</p>
+
+    <h2>Tracking</h2>
+    <div class="ep"><div class="sig"><span class="m GET">GET</span><span class="path">/api/track/{ref}</span></div>
+      <p class="desc">Look up a parcel by its tracking reference, e.g. <code>/api/track/PX00JIK80E</code>. Returns status, sender/recipient and contents.</p></div>
+    <div class="ep"><div class="sig"><span class="m POST">POST</span><span class="path">/api/track/import-status</span></div>
+      <p class="desc">Pull the latest status straight from an approved carrier's tracking URL. Body: <code>{ "carrierUrl": "https://tracking.pigeonmail.test/..." }</code>.</p></div>
+    <div class="ep"><div class="sig"><span class="m POST">POST</span><span class="path">/api/subscribe</span></div>
+      <p class="desc">Subscribe an email address to updates for a parcel. Body: <code>{ "ref": "...", "email": "..." }</code>.</p></div>
+
+    <h2>Account</h2>
+    <div class="ep"><div class="sig"><span class="m POST">POST</span><span class="path">/api/account/register</span></div>
+      <p class="desc">Create a customer account. Body: <code>{ "username", "email", "password" }</code>.</p></div>
+    <div class="ep"><div class="sig"><span class="m POST">POST</span><span class="path">/api/account/login</span></div>
+      <p class="desc">Sign in and receive a session token.</p></div>
+    <div class="ep"><div class="sig"><span class="m POST">POST</span><span class="path">/api/account/change-password</span></div>
+      <p class="desc">Change an account password. Body: <code>{ "username", "newPassword" }</code>.</p></div>
+    <div class="ep"><div class="sig"><span class="m GET">GET</span><span class="path">/api/account/me</span> <span class="auth">Bearer</span></div>
+      <p class="desc">Return the current customer's profile and parcels.</p></div>
+
+    <h2>Site</h2>
+    <div class="ep"><div class="sig"><span class="m POST">POST</span><span class="path">/api/contact</span></div>
+      <p class="desc">Submit a contact / feedback message. Body: <code>{ "name", "email", "subject", "message", "trackingRef?", "kind?" }</code>.</p></div>
+    <div class="ep"><div class="sig"><span class="m GET">GET</span><span class="path">/api/search?q=</span></div>
+      <p class="desc">Search help articles.</p></div>
+    <div class="ep"><div class="sig"><span class="m GET">GET</span><span class="path">/api/documents?file=</span></div>
+      <p class="desc">Download a shipping document (label / proof of delivery) by filename, e.g. <code>/api/documents?file=label-PX00JIK80E.pdf</code>.</p></div>
+    <div class="ep"><div class="sig"><span class="m GET">GET</span><span class="path">/api/health</span></div>
+      <p class="desc">Service health check.</p></div>
+
+    <h2>Example</h2>
+<pre>curl http://localhost:4001/api/track/PX00JIK80E</pre>
+
+    <footer>PigeonMail Ltd — a fictional carrier. Registered in Cloud-Cuckoo-Land.
+    This is a security-training application and is intentionally vulnerable.</footer>
+  </main>
+</body>
+</html>

@@ -1,0 +1,115 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-pigeon}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-pigeon}
+      POSTGRES_DB: ${POSTGRES_DB:-pigeonmail}
+    ports:
+      - "5433:5432"          # host 5433 -> container 5432 (for your own inspection)
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./seed:/docker-entrypoint-initdb.d:ro   # runs on a fresh volume
+    networks:
+      - pigeonnet
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-pigeon} -d ${POSTGRES_DB:-pigeonmail}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  mongo:
+    image: mongo:7
+    environment:
+      MONGO_INITDB_DATABASE: pigeonmail
+    ports:
+      - "27018:27017"        # host 27018 -> container 27017 (for your own inspection)
+    volumes:
+      - mongodata:/data/db
+      - ./seed-mongo:/docker-entrypoint-initdb.d:ro   # runs on a fresh volume
+    networks:
+      - pigeonnet
+
+  # Internal-only service, not published to the host. Stands in for a cloud metadata
+  # endpoint / internal admin service on the container network.
+  internal-mock:
+    build: ./services/internal-mock
+    expose:
+      - "80"
+    networks:
+      - pigeonnet
+
+  public-api:
+    build: ./services/public-api
+    environment:
+      PORT: 4001
+      DATABASE_URL: postgres://${POSTGRES_USER:-pigeon}:${POSTGRES_PASSWORD:-pigeon}@postgres:5432/${POSTGRES_DB:-pigeonmail}
+      JWT_SECRET: ${JWT_SECRET:-pigeonmail-dev-secret}
+      INTERNAL_MOCK_HOST: internal-mock
+    ports:
+      - "4001:4001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - pigeonnet
+
+  public-web:
+    build: ./services/public-web
+    environment:
+      # Vite dev server proxies /api to this upstream (container network).
+      API_UPSTREAM: http://public-api:4001
+    ports:
+      - "3001:3001"
+    depends_on:
+      - public-api
+    networks:
+      - pigeonnet
+
+  admin-api:
+    build: ./services/admin-api
+    environment:
+      PORT: 4002
+      DATABASE_URL: postgres://${POSTGRES_USER:-pigeon}:${POSTGRES_PASSWORD:-pigeon}@postgres:5432/${POSTGRES_DB:-pigeonmail}
+      JWT_SECRET: ${JWT_SECRET:-pigeonmail-dev-secret}
+      INTERNAL_MOCK_HOST: internal-mock
+    ports:
+      - "4002:4002"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - pigeonnet
+
+  admin-web:
+    build: ./services/admin-web
+    environment:
+      API_UPSTREAM: http://admin-api:4002
+    ports:
+      - "3002:3002"
+    depends_on:
+      - admin-api
+    networks:
+      - pigeonnet
+
+  vendor-api:
+    build: ./services/vendor-api
+    environment:
+      PORT: 4003
+      MONGO_URL: mongodb://mongo:27017
+      MONGO_DB: pigeonmail
+      JWT_SECRET: ${JWT_SECRET:-pigeonmail-dev-secret}
+    ports:
+      - "4003:4003"
+    depends_on:
+      - mongo
+    networks:
+      - pigeonnet
+
+volumes:
+  pgdata:
+  mongodata:
+
+networks:
+  pigeonnet:
+    driver: bridge

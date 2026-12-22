@@ -1,0 +1,30 @@
+:root { --pigeon: #3b5bdb; --ink: #1f2933; --muted: #697586; --line: #e4e7eb; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: var(--ink); background: #f7f8fa; }
+a { color: var(--pigeon); text-decoration: none; }
+header.nav { background: #fff; border-bottom: 1px solid var(--line); }
+.nav-inner { max-width: 960px; margin: 0 auto; display: flex; align-items: center; gap: 20px; padding: 14px 20px; }
+.brand { font-weight: 700; font-size: 20px; color: var(--pigeon); display: inline-flex; align-items: center; gap: 9px; }
+.brand .logo { width: 26px; height: 26px; display: block; }
+.brand span { color: var(--ink); }
+.nav a { color: var(--muted); font-size: 14px; }
+.nav a.active { color: var(--ink); font-weight: 600; }
+.nav .spacer { flex: 1; }
+main { max-width: 960px; margin: 0 auto; padding: 28px 20px 60px; }
+.card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 22px; margin-bottom: 18px; }
+h1 { font-size: 26px; } h2 { font-size: 19px; }
+label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+input, textarea, select { width: 100%; padding: 9px 11px; border: 1px solid var(--line); border-radius: 7px; font-size: 14px; font-family: inherit; }
+button { background: var(--pigeon); color: #fff; border: 0; border-radius: 7px; padding: 10px 16px; font-size: 14px; cursor: pointer; }
+button.secondary { background: #fff; color: var(--pigeon); border: 1px solid var(--pigeon); }
+.hero { background: linear-gradient(135deg, #3b5bdb, #5c7cfa); color: #fff; border-radius: 12px; padding: 34px; margin-bottom: 20px; }
+.hero h1 { margin: 0 0 8px; } .hero p { margin: 0; opacity: .9; }
+.row { display: flex; gap: 12px; } .row > * { flex: 1; }
+.kv { display: grid; grid-template-columns: 170px 1fr; gap: 6px 14px; font-size: 14px; }
+.kv dt { color: var(--muted); } .kv dd { margin: 0; }
+.err { color: #c92a2a; font-size: 14px; } .ok { color: #2b8a3e; font-size: 14px; }
+.muted { color: var(--muted); font-size: 13px; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--line); }
+.badge { display: inline-block; background: #edf2ff; color: var(--pigeon); padding: 2px 8px; border-radius: 20px; font-size: 12px; }
+footer { max-width: 960px; margin: 0 auto; padding: 20px; color: var(--muted); font-size: 12px; }

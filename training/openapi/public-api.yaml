@@ -1,0 +1,316 @@
+openapi: 3.0.3
+info:
+  title: PigeonMail Public API
+  version: 1.4.2
+  description: >
+    Customer-facing API behind the PigeonMail parcel tracker (App 1): parcel tracking,
+    account registration and sign-in, the contact form, help search, document downloads
+    and email subscriptions.
+
+
+    Handed to testers as reference documentation. It describes the **current, intended**
+    surface a front-end developer would integrate against; it is not a statement that the
+    implementation matches this contract. Undocumented or legacy behaviour may exist.
+servers:
+  - url: http://localhost:4001
+    description: Local lab instance
+tags:
+  - name: Tracking
+  - name: Account
+  - name: Site
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT issued by /api/account/login or /api/account/register.
+  schemas:
+    Party:
+      type: object
+      properties:
+        name: { type: string }
+        address: { type: string }
+    TrackingResult:
+      type: object
+      properties:
+        trackingRef: { type: string, example: PX00JIK80E }
+        vendor: { type: string, example: PigeonExpress }
+        status: { type: string, example: In transit }
+        sender: { $ref: '#/components/schemas/Party' }
+        recipient:
+          allOf:
+            - $ref: '#/components/schemas/Party'
+            - type: object
+              properties:
+                email: { type: string, format: email }
+        contents: { type: string }
+        weightKg: { type: number }
+        declaredValue: { type: number, nullable: true }
+        labelFile: { type: string }
+        createdAt: { type: string, format: date-time }
+        events:
+          type: array
+          items:
+            type: object
+            properties:
+              status: { type: string }
+              location: { type: string }
+              note: { type: string, nullable: true }
+              event_time: { type: string, format: date-time }
+    AuthResult:
+      type: object
+      properties:
+        token: { type: string }
+        user:
+          type: object
+          properties:
+            id: { type: integer }
+            username: { type: string }
+            role: { type: string, example: customer }
+    Error:
+      type: object
+      properties:
+        error: { type: string }
+paths:
+  /api/health:
+    get:
+      tags: [Site]
+      summary: Service health check
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+                  service: { type: string, example: public-api }
+  /api/track/{ref}:
+    get:
+      tags: [Tracking]
+      summary: Look up a parcel by its tracking reference
+      parameters:
+        - name: ref
+          in: path
+          required: true
+          schema: { type: string }
+          example: PX00JIK80E
+      responses:
+        '200':
+          description: The parcel record and its event history
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TrackingResult' }
+        '404':
+          description: Reference not found
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/track/import-status:
+    post:
+      tags: [Tracking]
+      summary: Import the latest status from a carrier's tracking URL
+      description: Fetches the supplied carrier status URL server-side and returns the response body.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [carrierUrl]
+              properties:
+                ref: { type: string }
+                carrierUrl:
+                  type: string
+                  format: uri
+                  description: HTTP(S) URL of an approved carrier's status endpoint.
+                  example: https://tracking.pigeonmail.test/status/PX00JIK80E
+      responses:
+        '200':
+          description: Fetched carrier response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  fetched: { type: string }
+                  status: { type: integer }
+                  body: { type: string }
+        '400':
+          description: Missing/invalid URL, or carrier not approved
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '502':
+          description: Carrier could not be reached
+  /api/account/register:
+    post:
+      tags: [Account]
+      summary: Register a customer account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, email, password]
+              properties:
+                username: { type: string }
+                email: { type: string, format: email }
+                password: { type: string, format: password }
+      responses:
+        '201':
+          description: Account created; returns a session token
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResult' }
+        '409':
+          description: Username already taken
+        '400':
+          description: Missing fields
+  /api/account/login:
+    post:
+      tags: [Account]
+      summary: Sign in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username: { type: string }
+                password: { type: string, format: password }
+      responses:
+        '200':
+          description: Signed in; returns a session token
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResult' }
+        '401':
+          description: Incorrect password
+        '404':
+          description: No such account
+  /api/account/change-password:
+    post:
+      tags: [Account]
+      summary: Change an account password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, newPassword]
+              properties:
+                username: { type: string }
+                newPassword: { type: string, format: password }
+      responses:
+        '200':
+          description: Password updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+                  message: { type: string }
+        '404':
+          description: No such account
+  /api/account/me:
+    get:
+      tags: [Account]
+      summary: Current customer profile and parcels
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Profile and the caller's parcels
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user: { type: object }
+                  parcels: { type: array, items: { type: object } }
+        '401':
+          description: Authentication required
+  /api/contact:
+    post:
+      tags: [Site]
+      summary: Submit a contact/feedback message
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, subject, message]
+              properties:
+                name: { type: string }
+                email: { type: string, format: email }
+                trackingRef: { type: string, nullable: true }
+                kind: { type: string, example: delay }
+                subject: { type: string }
+                message: { type: string }
+      responses:
+        '201':
+          description: Submission received
+  /api/search:
+    get:
+      tags: [Site]
+      summary: Search help articles
+      parameters:
+        - name: q
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: Matching articles (echoes the query)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  query: { type: string }
+                  results: { type: array, items: { type: object } }
+  /api/documents:
+    get:
+      tags: [Site]
+      summary: Download a shipping document (label / proof of delivery)
+      parameters:
+        - name: file
+          in: query
+          required: true
+          schema: { type: string }
+          example: label-PX00JIK80E.pdf
+      responses:
+        '200':
+          description: The document bytes
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        '404':
+          description: Document not found
+  /api/subscribe:
+    post:
+      tags: [Tracking]
+      summary: Subscribe to email updates for a parcel
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ref, email]
+              properties:
+                ref: { type: string }
+                email: { type: string, format: email }
+      responses:
+        '201':
+          description: Subscribed
+        '404':
+          description: Reference not found

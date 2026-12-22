@@ -1,0 +1,23 @@
+<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="PigeonMail">
+  <defs>
+    <linearGradient id="pmbg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5c7cfa"/>
+      <stop offset="1" stop-color="#3b5bdb"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="url(#pmbg)"/>
+  <!-- parcel, slung beneath the bird -->
+  <line x1="30" y1="33" x2="28.5" y2="44" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity=".85"/>
+  <line x1="38" y1="33" x2="39.5" y2="44" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity=".85"/>
+  <rect x="26" y="43" width="16" height="13" rx="2.5" fill="#f3b367"/>
+  <path d="M34 43.6 V55.4 M26.6 49.5 H41.4" stroke="#c9873a" stroke-width="1.5"/>
+  <rect x="26" y="43" width="16" height="13" rx="2.5" fill="none" stroke="#c9873a" stroke-width="1.1"/>
+  <!-- pigeon in flight -->
+  <g fill="#fff">
+    <path d="M30 24 C24 18 20 12 22 7 C28 12 33 16 35 22 Z" opacity=".5"/>
+    <path d="M13 31 C19 22 31 18 41 22 C45 23.5 47 22 50.5 22 C48.5 26 45.5 27.5 42 27.5 C35 31.5 22 34 13 31 Z"/>
+    <path d="M50 22 L56 20.5 L50.5 26 Z"/>
+    <path d="M31 26 C33 16 39 11 44 9 C41 16.5 41.5 23 37 28 Z"/>
+    <circle cx="45.5" cy="24" r="1.15" fill="#3b5bdb"/>
+  </g>
+</svg>

@@ -1,0 +1,301 @@
+openapi: 3.0.3
+info:
+  title: PigeonMail Internal Console API
+  version: 2.0.1
+  description: >
+    Back-office API behind the PigeonMail internal admin console (App 2): staff sign-in,
+    contact-submission review, parcel/tracking management, staff user administration,
+    operational tools and report exports.
+
+
+    Handed to testers as reference documentation for the current, intended staff-facing
+    surface. Role model: admin > editor > viewer. It is not a statement that the
+    implementation enforces that model on every operation; undocumented or legacy behaviour
+    may exist.
+servers:
+  - url: http://localhost:4002
+    description: Local lab instance
+tags:
+  - name: Auth
+  - name: Feedback
+  - name: Parcels
+  - name: Users
+  - name: Tools
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT issued by /api/admin/login; carries the staff role claim.
+  schemas:
+    AuthResult:
+      type: object
+      properties:
+        token: { type: string }
+        user:
+          type: object
+          properties:
+            id: { type: integer }
+            username: { type: string }
+            role: { type: string, enum: [admin, editor, viewer] }
+    Feedback:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        email: { type: string }
+        tracking_ref: { type: string, nullable: true }
+        kind: { type: string }
+        subject: { type: string }
+        message: { type: string }
+        status: { type: string, example: new }
+        created_at: { type: string, format: date-time }
+    Parcel:
+      type: object
+      properties:
+        id: { type: integer }
+        tracking_ref: { type: string }
+        vendor: { type: string }
+        recipient_name: { type: string }
+        recipient_address: { type: string }
+        recipient_email: { type: string }
+        contents: { type: string }
+        status: { type: string }
+    Error:
+      type: object
+      properties:
+        error: { type: string }
+security:
+  - bearerAuth: []
+paths:
+  /api/health:
+    get:
+      tags: [Auth]
+      security: []
+      summary: Service health check
+      responses:
+        '200':
+          description: OK
+  /api/admin/login:
+    post:
+      tags: [Auth]
+      security: []
+      summary: Staff sign-in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username: { type: string }
+                password: { type: string, format: password }
+      responses:
+        '200':
+          description: Signed in
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResult' }
+        '401':
+          description: Incorrect password
+        '403':
+          description: Not a staff account
+        '404':
+          description: No such staff account
+  /api/admin/me:
+    get:
+      tags: [Auth]
+      summary: Current staff identity from the token
+      responses:
+        '200':
+          description: The decoded user
+  /api/admin/feedback:
+    get:
+      tags: [Feedback]
+      summary: List / search contact submissions
+      parameters:
+        - name: search
+          in: query
+          schema: { type: string }
+          description: Free-text match on subject, message or name.
+        - name: status
+          in: query
+          schema: { type: string }
+          description: Filter by submission status.
+      responses:
+        '200':
+          description: Matching submissions
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  results:
+                    type: array
+                    items: { $ref: '#/components/schemas/Feedback' }
+  /api/admin/feedback/{id}:
+    get:
+      tags: [Feedback]
+      summary: Get one submission
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: The submission
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Feedback' }
+        '404': { description: Not found }
+    patch:
+      tags: [Feedback]
+      summary: Update submission status (triage)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status: { type: string, example: closed }
+      responses:
+        '200': { description: Updated }
+    delete:
+      tags: [Feedback]
+      summary: Delete a submission
+      description: Intended for admin / editor roles.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+                  deleted: { type: integer }
+  /api/admin/feedback.csv:
+    get:
+      tags: [Feedback]
+      summary: Export all submissions as CSV
+      responses:
+        '200':
+          description: CSV file
+          content:
+            text/csv:
+              schema: { type: string }
+  /api/admin/parcels:
+    get:
+      tags: [Parcels]
+      summary: List all tracked parcels
+      responses:
+        '200':
+          description: All parcels
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  results:
+                    type: array
+                    items: { $ref: '#/components/schemas/Parcel' }
+  /api/admin/parcels/{id}:
+    put:
+      tags: [Parcels]
+      summary: Edit a parcel (e.g. action an address change)
+      description: Intended for admin / editor roles.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                recipient_name: { type: string }
+                recipient_address: { type: string }
+                recipient_email: { type: string }
+                status: { type: string }
+                contents: { type: string }
+      responses:
+        '200':
+          description: Updated parcel
+        '404': { description: Parcel not found }
+  /api/admin/users:
+    get:
+      tags: [Users]
+      summary: List staff accounts
+      responses:
+        '200':
+          description: Staff directory
+    post:
+      tags: [Users]
+      summary: Create a staff account
+      description: Requires the **admin** role.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, email, password]
+              properties:
+                username: { type: string }
+                email: { type: string, format: email }
+                password: { type: string, format: password }
+                role: { type: string, enum: [admin, editor, viewer], default: viewer }
+                full_name: { type: string }
+      responses:
+        '201': { description: Created }
+        '403': { description: Insufficient role }
+        '409': { description: Could not create user }
+  /api/admin/tools/ping:
+    post:
+      tags: [Tools]
+      summary: Depot connectivity check
+      description: Pings a depot host or IP and returns the raw command output.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [host]
+              properties:
+                host: { type: string, example: 10.0.0.5 }
+      responses:
+        '200':
+          description: Command output
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  command: { type: string }
+                  stdout: { type: string }
+                  stderr: { type: string }
+  /api/admin/report.pdf:
+    post:
+      tags: [Tools]
+      summary: Generate a feedback report (PDF)
+      description: Builds a PDF summary of submissions, optionally branded with a logo loaded from a URL.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title: { type: string }
+                logoUrl:
+                  type: string
+                  description: Optional URL of a logo/header asset to embed.
+      responses:
+        '200':
+          description: The PDF document
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
