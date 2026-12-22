@@ -95,3 +95,9 @@ Known tracking references and order IDs are on `training/test-data-reference.pdf
 Solution walkthroughs, the full vulnerability catalogue and trainer-only facilitator notes
 are maintained in a **separate private repository** and are intentionally **not** part of
 this repo — so it can be handed to a tester as-is.
+
+## License
+
+PigeonMail is released under the **GNU General Public License v3.0** — see [`LICENSE`](LICENSE) for the
+full text. It is distributed for authorized security training and education only, **with no warranty**;
+see the warning at the top of this README.
